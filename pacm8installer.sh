@@ -128,15 +128,33 @@ else
     gum style --foreground 2 "Git is already installed!"
 fi
 
+#~CHOOSE UI VARIANT~
+echo " "
+UI_VARIANT=$(gum choose --header "Choose the Packmate UI:" \
+    "Packmate Classic (original UI)" \
+    "Packmate Spider (black/blue UI, exploit forge)") \
+    || { gum style --foreground 1 "Selection canceled. Exiting..."; exit 1; }
+
+if [[ "$UI_VARIANT" == *Spider* ]]; then
+    PACKMATE_BRANCH="packmate-spider"
+    gum style --foreground 6 "Spider it is. Spider UI selected."
+else
+    PACKMATE_BRANCH="master"
+    gum style --foreground 6 "Classic UI selected."
+fi
+
 #~CLONING PACKMATE~ (idempotent: re-runs update instead of failing)
 echo " "
 if [ -d Packmate/.git ]; then
-    if gum confirm "Packmate is already cloned here. Pull the latest version?"; then
-        (cd Packmate && git pull --ff-only && git submodule update --init --recursive) \
+    if gum confirm "Packmate is already cloned here. Switch it to '${PACKMATE_BRANCH}' and update?"; then
+        (cd Packmate && git fetch origin \
+            && git checkout "$PACKMATE_BRANCH" \
+            && git pull --ff-only \
+            && git submodule update --init --recursive) \
             || gum style --foreground 3 "Could not update Packmate, continuing with the local copy."
     fi
-elif gum confirm "Git is ready. Do you want to clone Packmate?"; then
-    git clone --recurse-submodules https://gitlab.com/yuyux9/Packmate.git
+elif gum confirm "Git is ready. Do you want to clone Packmate (${PACKMATE_BRANCH})?"; then
+    git clone --recurse-submodules --branch "$PACKMATE_BRANCH" https://gitlab.com/yuyux9/Packmate.git
     gum style --foreground 2 "Packmate repository cloned successfully! Next we gonna setup it!"
 else
     gum style --foreground 1 "What do you want from me then, kutabare..."
